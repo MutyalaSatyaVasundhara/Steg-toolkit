@@ -139,7 +139,7 @@ without requiring major changes to the core application.
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/MutyalaSatyaVasundhara/Steg-toolkit.git
 cd steg-toolkit
 ```
 
