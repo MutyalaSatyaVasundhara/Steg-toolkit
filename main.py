@@ -1,6 +1,10 @@
+
 from core.plugin_manager import PluginManager
 from plugins.png_plugin import PNGPlugin
 from plugins.jpeg_plugin import JPEGPlugin
+from plugins.wav_plugin import WAVPlugin
+from plugins.video_plugin import VideoPlugin
+
 import os
 
 
@@ -48,9 +52,34 @@ def analyze_file(manager, file_path):
         plugin.check_trailing_data(file_path)
 
 
+def get_output_path(file_path, plugin):
+
+    os.makedirs("output", exist_ok=True)
+
+    extension = os.path.splitext(file_path)[1].lower()
+
+    if plugin.name == "png":
+        return "output/stego.png"
+
+    elif plugin.name == "jpeg":
+        return "output/stego.jpg"
+
+    elif plugin.name == "wav":
+        return "output/stego.wav"
+
+    elif plugin.name == "video":
+        return "output/stego" + extension
+
+    return "output/stego" + extension
+
+
 def embed_message(manager):
 
-    file_path = input("\nEnter PNG file path: ")
+    file_path = input("\nEnter file path: ")
+
+    if not os.path.exists(file_path):
+        print("File not found.")
+        return
 
     file_extension = os.path.splitext(file_path)[1].replace(".", "").lower()
 
@@ -66,16 +95,33 @@ def embed_message(manager):
 
     message = input("Enter secret message: ")
 
-    output_path = "output/stego.png"
 
-    plugin.embed(file_path, output_path, message)
+    if not message.strip():
+        print("\nError: Secret message cannot be empty.")
+        return
 
-    print("Output file:", output_path)
+    output_path = get_output_path(file_path, plugin)
+
+    try:
+
+        plugin.embed(file_path, output_path, message)
+
+        print("\nEmbedding successful.")
+        print("Output file:", output_path)
+
+    except Exception as e:
+
+        print("\nEmbedding failed.")
+        print("Error:", e)
 
 
 def extract_message(manager):
 
-    file_path = input("\nEnter stego PNG file path: ")
+    file_path = input("\nEnter stego file path: ")
+
+    if not os.path.exists(file_path):
+        print("File not found.")
+        return
 
     file_extension = os.path.splitext(file_path)[1].replace(".", "").lower()
 
@@ -89,18 +135,37 @@ def extract_message(manager):
         print("Extraction is not supported for this format.")
         return
 
-    plugin.extract(file_path)
+    try:
+
+        plugin.extract(file_path)
+
+    except Exception as e:
+
+        print("\nExtraction failed.")
+        print("Error:", e)
 
 
 def main():
 
     manager = PluginManager()
 
+    # Register all plugins
     png_plugin = PNGPlugin()
     manager.register_plugin(png_plugin)
 
     jpeg_plugin = JPEGPlugin()
     manager.register_plugin(jpeg_plugin)
+
+    wav_plugin = WAVPlugin()
+    manager.register_plugin(wav_plugin)
+
+    video_plugin = VideoPlugin()
+    manager.register_plugin(video_plugin)
+
+    print("\nRegistered Plugins:")
+
+    for plugin in manager.get_plugins():
+        print("-", plugin.name)
 
     while True:
 
