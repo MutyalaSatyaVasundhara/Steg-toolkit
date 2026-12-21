@@ -1,24 +1,35 @@
 # Multi-Format Steganography and Digital Forensics Toolkit
 
-## 📌 Project Overview
+A modular Python-based toolkit for analyzing media files and hiding or extracting secret messages using steganography techniques.
 
-The Multi-Format Steganography and Digital Forensics Toolkit is a plugin-based Python application designed to analyze media files and perform steganography operations.
+The toolkit is designed using a **plugin-based architecture**, allowing different file formats to be supported independently without modifying the core application.
 
-The toolkit automatically detects the file format and selects the appropriate plugin for analysis and processing.
+## Features
 
-The project is designed using a **plugin architecture**, allowing support for additional file formats to be added without modifying the core application.
+- Automatic file format detection
+- Plugin-based architecture
+- Media file forensic analysis
+- Secret message embedding
+- Secret message extraction
+- LSB-based steganography
+- Capacity checking before embedding
+- Detection of files without hidden messages
+- Error handling for unsupported files and invalid inputs
 
-## 🎯 Objectives
+## Supported File Formats
 
-- Automatically detect the format of an input file.
-- Dynamically select the appropriate format plugin.
-- Analyze media file properties.
-- Detect potential hidden information using LSB analysis.
-- Embed secret messages into supported media files.
-- Extract hidden messages from supported media files.
-- Provide an extensible architecture for adding future format plugins.
+| Format | Analysis | Embed | Extract |
+|---|---|---|---|
+| PNG | Yes | Yes | Yes |
+| JPEG / JPG | Yes | Yes | Yes |
+| WAV | Yes | Yes | Yes |
+| MP4 | Yes | Yes | Yes |
+| AVI | Yes | Yes | Yes |
+| MOV | Yes | Yes | Yes |
 
-## 🏗️ Project Structure
+## Project Architecture
+
+The project follows a plugin-based architecture.
 
 ```text
 steg-toolkit/
@@ -30,116 +41,122 @@ steg-toolkit/
 ├── plugins/
 │   ├── __init__.py
 │   ├── png_plugin.py
-│   └── jpeg_plugin.py
+│   ├── jpeg_plugin.py
+│   ├── wav_plugin.py
+│   └── video_plugin.py
 │
 ├── tests/
 │   └── test_png.py
 │
 ├── samples/
-│   ├── image.png
-│   └── image.jpg
 │
-├── create_test_image.py
+├── output/
+│
 ├── main.py
 ├── requirements.txt
 └── README.md
 ```
 
-## ⚙️ Current Features
+### How the Plugin System Works
 
-### Format Detection
+The core application does not need to contain format-specific logic.
 
-The toolkit detects the input file format and automatically selects the corresponding plugin.
+Each plugin provides:
 
-Example:
+- Plugin name
+- Supported file formats
+- File analysis
+- Message embedding
+- Message extraction
+
+The `PluginManager` registers the available plugins and selects the appropriate plugin based on the detected file extension.
 
 ```text
-Detected Format: png
-Format Plugin: png
+                    main.py
+                       │
+                       ▼
+                PluginManager
+                       │
+        ┌──────────────┼──────────────┐
+        │              │              │
+        ▼              ▼              ▼
+      PNG            JPEG            WAV
+        │              │              │
+        └──────────────┼──────────────┘
+                       │
+                       ▼
+                     Video
 ```
 
-### PNG Analysis
+This makes the system modular and easier to extend with additional formats.
 
-The PNG plugin currently provides:
+## Forensic Analysis
 
-- Image format
+The toolkit performs different analyses depending on the file type.
+
+### PNG
+
+- Image dimensions
 - Color mode
-- Width and height
 - Number of channels
 - File size
+- LSB analysis
+- PNG signature analysis
 - PNG chunk analysis
 - Trailing data detection
-- LSB analysis
 
-### PNG LSB Analysis
+### JPEG
 
-The toolkit analyzes the least significant bits of image channels and reports their distribution.
-
-This can help identify unusual LSB patterns that may indicate possible hidden information.
-
-### PNG Steganography
-
-The PNG plugin currently supports:
-
-- Embedding a secret message
-- Extracting an embedded secret message
-
-Example:
-
-```text
-Message embedded successfully!
-
-Extracted message:
-This is my secret message: I am testing on a PNG file.
-```
-
-### JPEG Analysis
-
-JPEG files can currently be detected and analyzed.
-
-The JPEG plugin provides information such as:
-
-- Image format
+- Image dimensions
 - Color mode
-- Width and height
 - Number of channels
 - File size
-- JPEG-specific analysis
+- Metadata analysis
+- Quantization analysis
+- JPEG marker analysis
+- Trailing data detection
 
-JPEG embedding and extraction are planned as future development.
+### WAV
 
-## 🔌 Plugin Architecture
+- WAV file analysis
+- Audio properties
+- Secret message embedding
+- Secret message extraction
 
-The project separates the core application from individual file-format plugins.
+### Video
 
-The core plugin manager is responsible for:
+- Video properties
+- Frame-based analysis
+- LSB-based message embedding
+- Secret message extraction
+- Capacity checking
 
-1. Discovering available plugins.
-2. Registering plugins.
-3. Detecting the required plugin based on file format.
-4. Invoking the appropriate plugin functionality.
+## Steganography Technique
 
-This makes the toolkit extensible.
+The toolkit primarily uses **Least Significant Bit (LSB) steganography**.
 
-For example, future plugins can be added for:
+In LSB steganography, the least significant bit of media data is modified to store secret information.
+
+For example:
 
 ```text
-PNG
-JPEG
-Audio
-Video
-PDF
-Other supported formats
+Original byte:
+10110100
+
+Modified byte:
+10110101
 ```
 
-without requiring major changes to the core application.
+Only the least significant bit is changed, making the modification difficult to notice visually or audibly.
 
-## 🚀 How to Run
+For video files, LSB data is embedded into the RGB channels of video frames.
+
+## Installation
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/MutyalaSatyaVasundhara/Steg-toolkit.git
+git clone <your-github-repository-url>
 cd steg-toolkit
 ```
 
@@ -151,7 +168,7 @@ python -m venv .venv
 
 ### 3. Activate the virtual environment
 
-On Windows PowerShell:
+#### Windows PowerShell
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -163,52 +180,124 @@ On Windows PowerShell:
 pip install -r requirements.txt
 ```
 
-### 5. Run the toolkit
+## Running the Toolkit
+
+Run:
 
 ```bash
 python main.py
 ```
 
-## 🧪 Testing
+The application provides the following options:
 
-The project contains tests under the `tests/` directory.
+```text
+================================
+ Steganography & Forensics Tool
+================================
 
-Example:
-
-```bash
-python tests/test_png.py
+1. Analyze File
+2. Embed Secret Message
+3. Extract Secret Message
+4. Exit
 ```
 
-## 🔮 Future Development
+## Example Usage
 
-Planned improvements include:
+### Analyze a file
 
-- JPEG message embedding and extraction
-- Audio steganography
-- Video steganography
-- Additional metadata analysis
-- Additional file-format plugins
-- More automated tests
-- Improved command-line interface
-- Enhanced forensic analysis capabilities
+Choose:
 
-## 👩‍💻 Project Status
+```text
+1. Analyze File
+```
 
-This project is currently under development.
+Then provide a file path such as:
 
-### Completed
+```text
+samples/image.png
+```
 
-- Plugin-based architecture
-- Dynamic plugin registration
-- PNG analysis
-- PNG LSB analysis
-- PNG embedding
-- PNG extraction
-- JPEG analysis
+The toolkit automatically detects the file format and selects the appropriate plugin.
 
-### In Progress / Planned
+### Embed a secret message
 
-- JPEG embedding and extraction
-- Audio support
-- Video support
-- Additional forensic analysis features
+Choose:
+
+```text
+2. Embed Secret Message
+```
+
+Provide the input file and secret message.
+
+The output is saved in the `output/` directory.
+
+Examples:
+
+```text
+output/stego.png
+output/stego.jpg
+output/stego.wav
+output/stego.mp4
+```
+
+### Extract a secret message
+
+Choose:
+
+```text
+3. Extract Secret Message
+```
+
+Provide the stego file path.
+
+The appropriate plugin extracts the hidden message.
+
+## Error Handling
+
+The toolkit includes handling for:
+
+- Missing files
+- Unsupported file formats
+- Empty secret messages
+- Files that cannot be opened
+- Messages exceeding file capacity
+- Invalid or missing hidden messages
+- Video output creation failures
+
+## Limitations
+
+- LSB steganography can be affected by lossy media compression.
+- Video processing can require significant processing time for large videos.
+- Video steganography currently uses a lossless FFV1 codec for preserving embedded LSB data.
+- The current command-line interface is designed primarily for demonstration and testing.
+- Advanced statistical steganalysis is not currently implemented.
+
+## Future Improvements
+
+Possible future improvements include:
+
+- GUI-based interface
+- Additional image, audio, and video formats
+- Advanced steganalysis techniques
+- Password-based encryption before embedding
+- Stronger message encryption
+- Detailed forensic reports
+- Improved video processing performance
+- Automatic plugin discovery
+- More comprehensive automated tests
+
+## Technologies Used
+
+- Python
+- Pillow
+- OpenCV
+- Wave module
+- Git & GitHub
+- Plugin-based software architecture
+- LSB steganography
+
+## Project Status
+
+**Current status: Functional prototype**
+
+The toolkit currently supports analysis, embedding, and extraction for PNG, JPEG, WAV, and common video formats through a modular plugin architecture.
