@@ -4,13 +4,34 @@ from plugins.png_plugin import PNGPlugin
 from plugins.jpeg_plugin import JPEGPlugin
 from plugins.wav_plugin import WAVPlugin
 from plugins.video_plugin import VideoPlugin
-
+from core.plugin_manager import PluginManager
+from core.file_signature import detect_file_type
+from core.password_protection import (
+    create_protected_message,
+    verify_password
+)
+from getpass import getpass
+from contextlib import redirect_stdout
+import io
 import os
 
 
 def analyze_file(manager, file_path):
 
     file_extension = os.path.splitext(file_path)[1].replace(".", "").lower()
+
+    actual_format = detect_file_type(file_path)
+
+    print("\nFile Extension:", file_extension)
+    print("Actual Format:", actual_format)
+
+    if actual_format == file_extension:
+        print("Verification: ✓ File type verified")
+
+    else:
+        print("Verification: ⚠ Extension mismatch")
+        print("The file content does not match its extension.")
+        return
 
     print("\nDetected Format:", file_extension)
 
@@ -72,6 +93,20 @@ def get_output_path(file_path, plugin):
 
     return "output/stego" + extension
 
+def has_existing_message(plugin, output_path):
+
+    if not os.path.exists(output_path):
+        return False
+
+    try:
+
+        message = plugin.extract(output_path)
+
+        return message is not None and message != ""
+
+    except Exception:
+
+        return False
 
 def embed_message(manager):
 
@@ -82,6 +117,18 @@ def embed_message(manager):
         return
 
     file_extension = os.path.splitext(file_path)[1].replace(".", "").lower()
+
+    actual_format = detect_file_type(file_path)
+
+    print("\nFile Extension:", file_extension)
+    print("Actual Format:", actual_format)
+
+    if actual_format != file_extension:
+        print("Verification: ⚠ Extension mismatch")
+        print("The file content does not match its extension.")
+        return
+
+    print("Verification: ✓ File type verified")
 
     plugin = manager.find_plugin_for_format(file_extension)
 
@@ -95,19 +142,47 @@ def embed_message(manager):
 
     message = input("Enter secret message: ")
 
-
     if not message.strip():
         print("\nError: Secret message cannot be empty.")
         return
 
+    password = getpass("Enter password: ")
+
+    if not password:
+        print("\nError: Password cannot be empty.")
+        return
+
+    confirm_password = getpass("Confirm password: ")
+
+    if password != confirm_password:
+        print("\nError: Passwords do not match.")
+        return
+
+    protected_message = create_protected_message(
+        message,
+        password
+    )
+
     output_path = get_output_path(file_path, plugin)
+    if has_existing_message(plugin, output_path):
+
+        print("\nA hidden message already exists in this file.")
+        print("Output file:", output_path)
+
+        overwrite = input(
+            "Do you want to overwrite the existing message? (y/n): "
+        ).strip().lower()
+
+        if overwrite != "y":
+            print("\nEmbedding cancelled.")
+            return
 
     try:
 
-        plugin.embed(file_path, output_path, message)
+       plugin.embed(file_path, output_path, protected_message)
 
-        print("\nEmbedding successful.")
-        print("Output file:", output_path)
+       print("\nEmbedding successful.")
+       print("Output file:", output_path)
 
     except Exception as e:
 
@@ -125,6 +200,18 @@ def extract_message(manager):
 
     file_extension = os.path.splitext(file_path)[1].replace(".", "").lower()
 
+    actual_format = detect_file_type(file_path)
+
+    print("\nFile Extension:", file_extension)
+    print("Actual Format:", actual_format)
+
+    if actual_format != file_extension:
+        print("Verification: ⚠ Extension mismatch")
+        print("The file content does not match its extension.")
+        return
+
+    print("Verification: ✓ File type verified")
+
     plugin = manager.find_plugin_for_format(file_extension)
 
     if plugin is None:
@@ -137,13 +224,36 @@ def extract_message(manager):
 
     try:
 
-        plugin.extract(file_path)
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            output = io.StringIO()
+
+        with redirect_stdout(output):
+            protected_message = plugin.extract(file_path)
+
+        if protected_message is None:
+            return
+
+        password = getpass("Enter password: ")
+
+        valid, message = verify_password(
+            protected_message,
+            password
+        )
+
+        if not valid:
+            print("\nIncorrect password.")
+            print("Access denied.")
+            return
+
+        print("\nPassword verified successfully.")
+        print("Extracted message:", message)
 
     except Exception as e:
 
         print("\nExtraction failed.")
         print("Error:", e)
-
 
 def main():
 
