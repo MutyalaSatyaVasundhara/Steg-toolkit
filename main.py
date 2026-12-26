@@ -14,7 +14,96 @@ from getpass import getpass
 from contextlib import redirect_stdout
 import io
 import os
+import re
 
+
+def suspicious_string_analysis(file_path):
+
+    print("\nSuspicious String Analysis")
+    print("--------------------------")
+
+    try:
+        with open(file_path, "rb") as file:
+            data = file.read()
+
+        text = data.decode("latin-1")
+
+        urls = re.findall(
+            r'https?://[^\s<>"\']+',
+            text
+        )
+
+        emails = re.findall(
+            r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
+            text
+        )
+
+        file_paths = re.findall(
+            r'[A-Za-z]:\\(?:Users|Windows|Program Files|Program Files \(x86\)|Documents|Downloads|Desktop|Projects)\\[^\x00-\x1F\x7F\r\n]+',
+            text,
+            re.IGNORECASE
+        )
+
+        keywords = [
+            "password",
+            "passwd",
+            "secret",
+            "token",
+            "apikey",
+            "api_key",
+            "private",
+            "confidential"
+        ]
+
+        found_keywords = []
+
+        for keyword in keywords:
+
+            if keyword.lower() in text.lower():
+                found_keywords.append(keyword)
+
+        # Remove duplicates
+        urls = list(dict.fromkeys(urls))
+        emails = list(dict.fromkeys(emails))
+        file_paths = list(dict.fromkeys(file_paths))
+        found_keywords = list(dict.fromkeys(found_keywords))
+
+        print("URLs found:", len(urls))
+        print("Email addresses found:", len(emails))
+        print("File paths found:", len(file_paths))
+        print("Sensitive keywords found:", len(found_keywords))
+
+        if urls:
+            print("\nURLs:")
+
+            for url in urls[:10]:
+                print("-", url)
+
+        if emails:
+            print("\nEmail Addresses:")
+
+            for email in emails[:10]:
+                print("-", email)
+
+        if file_paths:
+            print("\nFile Paths:")
+
+            for path in file_paths[:10]:
+                print("-", path)
+
+        if found_keywords:
+            print("\nSensitive Keywords:")
+
+            for keyword in found_keywords:
+                print("-", keyword)
+
+        if not urls and not emails and not file_paths and not found_keywords:
+            print("\nNo suspicious strings detected.")
+
+    except Exception as e:
+
+        print("\nSuspicious string analysis failed.")
+        print("Error:", e)
 
 def analyze_file(manager, file_path):
 
@@ -71,6 +160,8 @@ def analyze_file(manager, file_path):
 
     if hasattr(plugin, "check_trailing_data"):
         plugin.check_trailing_data(file_path)
+
+    suspicious_string_analysis(file_path)
 
 
 def get_output_path(file_path, plugin):
